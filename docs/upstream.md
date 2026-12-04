@@ -60,10 +60,10 @@ via `git ls-remote` and the GitHub commit API.
 ## Password hash provider
 
 No custom cryptography. Password checks call the system `crypt`
-through the build container's static `libcrypt.a` (Alpine
-`musl-dev`, musl's bundled crypt provider), linked statically into
-the musl binary. The Dockerfile pins the Alpine 3.24.2 image and
-`musl-dev` 1.2.6-r3. `ldd` reports a static binary for the built artifact.
+provided by the build container's static musl libc. Alpine `musl-dev`'s
+static `libcrypt.a` is an empty archive; the implementation is in musl
+libc. The Dockerfile pins the Alpine 3.24.2 image and `musl-dev` 1.2.6-r3.
+`ldd` reports a static binary for the built artifact.
 
 Verified by roundtrip tests (`auth::tests::crypt_roundtrip_*`): DES
 and `$6$` sha512crypt verify and distinguish wrong passwords through
@@ -87,7 +87,7 @@ there is deliberately no fallback and no bundled implementation.
   `/etc/doas.d/*.conf` alphabetical later-wins; Alpine default PATH
   order; rowhammer-resistant permit return shape; doc example path
   under `/usr/share/doc/doas`.
-- Improvement (new in this port): memory-safe Rust, no PAM
+- Improvement (new in this port): Rust implementation, no PAM
   dependency surface, TIOCSTI isolation strategy (see below).
 
 ## CVEs
@@ -108,6 +108,5 @@ there is deliberately no fallback and no bundled implementation.
   privileged session (issue `#106`, still open upstream; no
   upstream fix release). Mitigations live outside the oracle:
   OpenBSD removed TIOCSTI in 6.0; Linux 6.2+ can disable it via
-  `tty.legacy_tiocsti`. This port needs its own TTY isolation
-  strategy (S-13); until then the gap stays a recorded blocking
-  release issue, never a silent fallback.
+  `tty.legacy_tiocsti`. This port implements detection plus refusal
+  ([D6](differences.md#d6-tty-strategy-is-detect-plus-refuse-not-a-byte-relay)).

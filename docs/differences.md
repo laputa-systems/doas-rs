@@ -14,17 +14,17 @@ later-wins. Earlier patch revisions did either-or. This port follows
 the final both-then-append behavior. Empty `doas.d` with no `.conf`
 fails closed (no silent empty policy).
 
-## D2: safe PATH is unconditional for restricted commands
+## D2: safe PATH governs restricted command resolution
 
 Oracle sets `PATH` to the safe value only when the matched rule names
 a command, otherwise restores the invoking `PATH`. This port uses
 `SAFE_PATH` (`/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`)
-for every restricted execution and for `PATH` references in `setenv`.
-Unrestricted rules resolve bare names through the sanitized invoking
-`PATH` (empty, relative, and NUL components skipped; non-absolute
-components ignored). This closes `CVE-2019-25016` by construction for
-restricted rules: authorized equals executed, never through attacker
-`PATH`.
+for a restricted rule's default environment and command search. Explicit
+`PATH` references in `setenv` copy the invoking `PATH`. Unrestricted rules
+resolve bare names through the sanitized invoking `PATH` (empty, relative,
+and NUL components skipped; non-absolute components ignored). This closes
+`CVE-2019-25016` by construction for restricted rules: authorized equals
+executed, never through attacker `PATH`.
 
 ## D3: relative paths with a slash are rejected, misses fail closed
 
@@ -53,11 +53,12 @@ Oracle checks timestamp `st_gid == getgid()`. This port requires
 scopes the name to `ppid-sid-tty-start-uid`. Group is not trusted
 from the invoking user. Absence or corruption means re-auth, never
 allow. `-L` clears only the caller-scoped file and is idempotent;
-clear errors other than missing are reported. `-n` fails instead of
-prompting unless a valid persisted timestamp already authorizes the
-caller/session/terminal; it never creates a new timestamp. Timestamps
-do not survive reboot (boot clock) and expire after 5 minutes by both
-boot and wall clocks; concurrent use refreshes the same file, and
+unlink errors other than missing are reported. DOAS-3 tracks the open
+gap: timestamp-path derivation failure is a successful no-op. `-n`
+fails instead of prompting unless a valid persisted timestamp already
+authorizes the caller/session/terminal; it never creates a new timestamp.
+Timestamps do not survive reboot (boot clock) and expire after 5 minutes
+by both boot and wall clocks; concurrent use refreshes the same file, and
 tampered mode/owner/type is rejected as invalid. `-C` never consults
 or creates timestamps. Timestamps do not re-check account state: if an
 account is locked after a timestamp is created, the timestamp still
@@ -84,9 +85,9 @@ a successful non-interactive exec shares the invoking terminal exactly
 as it does under the oracle when no terminal was detected at the gate;
 no new exposure, no silent fix, and no host kernel policy is changed.
 
-## D7: `crypt` backend is system `libcrypt`
+## D7: `crypt` backend is system musl libc
 
-No own crypto. Password checks call system `crypt` through `libcrypt`,
+No own crypto. Password checks call system `crypt` from musl libc,
 which handles the modular hashes found in shadow (DES and `$6$`
 sha512crypt verified by roundtrip on Linux). Hashes starting with `*`,
 `!`, or empty, and missing shadow entries, fail closed. Constant-time

@@ -2,19 +2,16 @@
 
 Rust reimplementation of OpenBSD `doas` for Linux (aarch64 musl, Alpine 3.24). Setuid-root binary; deny by default, fail closed.
 
-The roadmap, [docs/roadmap.md](docs/roadmap.md), holds all current and future work; its Status is the resume point.
+The roadmap, [docs/roadmap.md](docs/roadmap.md), is the resume point for planned work.
 
 ## Commands
 
 ```sh
 docker build -t doas-dev .
-docker create --name check doas-dev sh -lc 'cargo clippy --all-targets -- -D warnings && cargo test'
-docker start -a check
+docker run --rm doas-dev sh -lc 'cargo clippy --all-targets -- -D warnings && cargo test'
 cargo tree  # must show only libc/rustix (+transitives)
 /bin/bash harness/vm-priv.sh GUEST_ROOT KERNEL INITRAMFS DOAS_BIN
 ```
-
-Note: `docker run --rm` hangs on attach in this environment; use `docker create` + `docker start -a` instead.
 
 ## Verification
 
@@ -22,7 +19,7 @@ Note: `docker run --rm` hangs on attach in this environment; use `docker create`
 
 - The Linux ARM64 Alpine development image ran the checkout's `make test` Cargo command twice. Both runs passed 166 tests in 5.74 s with a fresh Cargo target and 3.07 s warm. `make lint` runs the Clippy command that passed in 0.91 s there.
 - Pull requests run `make test-ci`, which executes Clippy and the same test command in the development image.
-- `make coverage` runs the ordinary suite with cargo-llvm-cov 0.9.1 and the pinned Rust toolchain's `llvm-tools`. It writes branch counts to `.work/coverage/report.json`.
+- `make coverage` writes branch counts to `.work/coverage/report.json`; it needs cargo-llvm-cov and `llvm-tools`, absent from the development image. Recorded ARM64 evidence used cargo-llvm-cov 0.9.1 with the pinned toolchain.
 - `tests/cli.rs` exercises help, argument checks, exit codes and rule matching through the binary. `tests/adversarial.rs` covers rejection of malformed and inaccessible policy inputs and concurrent config checks.
 - `src/config.rs` and `src/policy.rs` unit tests cover the configuration grammar and authorization decisions. Tests in `src/auth.rs`, `src/timestamp.rs`, `src/exec.rs`, and `src/tty.rs` cover their local contracts.
 - The separate native x86-64 KVM harness checks installed setuid execution, unprivileged config checks and credential transitions through its serial console. [Pinned guest setup](https://github.com/laputa-systems/doas-rs/blob/233d2e93eee2a994b848535c1b764ad93c20aa84/.github/workflows/native-doas-guest-trial.yml). Real password entry and ARM64 guest behavior require separate checks.

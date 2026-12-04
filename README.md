@@ -52,7 +52,6 @@ if test ! -e /etc/doas.conf; then
 else
   echo "preserving existing /etc/doas.conf" >&2
 fi
-mkdir -m 750 -p /etc/doas.d
 mkdir -m 700 -p /run/doas
 doas -C /etc/doas.conf
 # Edit /etc/doas.conf explicitly; example (does not overwrite by default):
@@ -60,24 +59,28 @@ doas -C /etc/doas.conf
 doas -C /etc/doas.conf id
 ```
 
+A missing `/etc/doas.d` is valid. When adding the first root-owned
+`.conf` fragment, create the directory with `install -d -m 750 /etc/doas.d`;
+installed execution fails closed if the directory exists without `.conf` files.
+
 Verify (example output shape, not exact bytes):
 
 ```sh
 ldd /usr/local/bin/doas
-# Not a valid dynamic program (fully static, musl + libcrypt.a)
+# Not a valid dynamic program (fully static musl libc)
 ls -l /usr/local/bin/doas
 # -rwsr-xr-x root-owned, setuid bit set
 ls -l /etc/doas.conf
-ls -ld /etc/doas.d /run/doas
-# drwxr-x--- /etc/doas.d, drwx------ /run/doas, both root-owned
+ls -ld /run/doas
+# drwx------ /run/doas, root-owned
 ```
 
 No startup/latency claim is made here: two wall-clock readings rounded
 to `0.00s` cannot establish a ratio or a gate. Performance comparison
 requires the median of repeated runs on a quiet host with the load
-check passing before and after. The binary is larger than OpenDoas
-(~800K vs ~77K) because it statically links the Rust runtime and
-libcrypt; size is logged, not gated.
+check passing before and after. A recorded build was larger than
+OpenDoas (~800K vs ~77K) because it statically links the Rust runtime
+and musl libc (including `crypt`); size is logged, not gated.
 
 ## Rollback and root recovery
 
