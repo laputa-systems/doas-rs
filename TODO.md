@@ -5,7 +5,7 @@ Next: 7
 ### DOAS-1 · P3 · Borrow policy rules during selection
 
 - **Area:** policy · ownership
-- **Where:** src/main.rs:206; src/policy.rs:111
+- **Where:** src/main.rs:204; src/policy.rs:111
 - **Problem:** Authorization clones the whole rules vector before selection, then copies the selected permit into the next stage. The lookup already takes a borrowed slice and downstream stages do not read the rules vector.
 - **Recommendation:** Borrow the rules through matching and keep ownership of the selected permit. Run the rule ordering, whole pipeline and guest execution checks.
 - **Fix with:** typing-audit
@@ -50,7 +50,7 @@ Next: 7
 ### DOAS-6 · P4 · Track release binary size against a reference
 
 - **Area:** performance · artifact
-- **Where:** README.md:75; Cargo.toml:7; Dockerfile:1
+- **Where:** README.md:81; Cargo.toml:7; Dockerfile:1
 - **Problem:** The README notes a historical approximate size and says it is logged rather than gated; it does not establish a reproducible current size comparison, so artifact growth can go unnoticed.
 - **Recommendation:** Compare byte counts of pinned target release binaries built with identical inputs using stat or wc -c; inspect section sizes with size when growth needs attribution.
 - **Fix with:** none
