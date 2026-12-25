@@ -1,5 +1,5 @@
 Prefix: DOAS
-Next: 7
+Next: 8
 
 # Open work
 ### DOAS-1 · P3 · Borrow policy rules during selection
@@ -27,6 +27,16 @@ Next: 7
 - **Problem:** Clear treats failure to derive the timestamp path as success, so a failed session or proc identity lookup can leave an approval in place while doas -L reports success. The operational trigger is unproven; the existing guest check covers an unlink failure only.
 - **Recommendation:** Reproduce a timestamp identity lookup failure in a disposable Linux environment, distinguish it from an absent approval, and propagate the failure with a regression test.
 - **Fix with:** error-model
+- **Effort:** S
+
+### DOAS-7 · P3 · No version output to name the installed build
+
+- **Area:** Owned-tool CLI
+- **Where:** `src/cli.rs`; `tests/cli.rs`; https://github.com/joshuarli/usr/blob/728d4a2b/dotfiles/base/.agents/standards/design-cli.md#owned-tools
+- **Problem:** `doas` refuses `--version`, so nothing on the command line says which build is installed.
+- **Recommendation:** Print the name, the version and the source revision embedded at build time for `--version`, and end it with the maintainer footer once when stdout is a terminal. Keep the redirected output one plain line. Test both on a PTY and redirected.
+- **Acceptance:** A PTY test and a redirected test cover the version output, and the next release prints it.
+- **Fix with:** none
 - **Effort:** S
 
 ### DOAS-4 · P4 · Measure installed command startup and cached approval
