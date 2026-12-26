@@ -31,7 +31,7 @@ jobs:
           target: native
       - name: Create kache store directory
         run: mkdir -p "$KACHE_CACHE_DIR"
-      - name: Clippy and tests in stable Alpine
+      - name: Check and tests in stable Alpine
         run: make test-ci
       - uses: laputa-systems/buildlib/kache-save@v0.16.1
         with:

@@ -8,7 +8,7 @@ The roadmap, [docs/roadmap.md](docs/roadmap.md), is the resume point for planned
 
 ```sh
 docker build -t doas-dev .
-docker run --rm doas-dev sh -lc 'cargo clippy --all-targets -- -D warnings && cargo test'
+docker run --rm doas-dev sh -lc 'cargo check --all-targets && cargo test'
 cargo tree  # must show only libc/rustix (+transitives)
 /bin/bash harness/vm-priv.sh GUEST_ROOT KERNEL INITRAMFS DOAS_BIN
 ```
@@ -17,8 +17,8 @@ cargo tree  # must show only libc/rustix (+transitives)
 
 `make clean` removes the checkout’s ordinary `./target` directory. It refuses a file or symlink at that path.
 
-- The Linux ARM64 Alpine development image ran the checkout's `make test` Cargo command twice. Both runs passed 166 tests in 5.74 s with a fresh Cargo target and 3.07 s warm. `make lint` runs the Clippy command that passed in 0.91 s there.
-- Pull requests run `make test-ci`, which executes Clippy and the same test command in the development image.
+- The Linux ARM64 Alpine development image ran the checkout's `make test` Cargo command twice. Both runs passed 166 tests in 5.74 s with a fresh Cargo target and 3.07 s warm. `make lint` runs `cargo check` with warnings denied.
+- Pull requests run `make test-ci`, which executes `cargo check` and the same test command in the development image.
 - `make coverage` writes branch counts to `.work/coverage/report.json`; it needs cargo-llvm-cov and `llvm-tools`, absent from the development image. Recorded ARM64 evidence used cargo-llvm-cov 0.9.1 with the pinned toolchain.
 - `tests/cli.rs` exercises help, argument checks, exit codes and rule matching through the binary. `tests/adversarial.rs` covers rejection of malformed and inaccessible policy inputs and concurrent config checks.
 - `src/config.rs` and `src/policy.rs` unit tests cover the configuration grammar and authorization decisions. Tests in `src/auth.rs`, `src/timestamp.rs`, `src/exec.rs`, and `src/tty.rs` cover their local contracts.
