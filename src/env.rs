@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
@@ -24,8 +24,8 @@ pub fn build_base(
     target_shell: &OsStr,
     current_path: Option<&OsStr>,
     environ: &[(OsString, OsString)],
-) -> BTreeMap<OsString, OsString> {
-    let mut map = BTreeMap::new();
+) -> HashMap<OsString, OsString> {
+    let mut map = HashMap::new();
     map.insert(
         OsString::from("DOAS_USER"),
         invoking_name.to_os_string(),
@@ -49,7 +49,7 @@ pub fn build_base(
 }
 
 pub fn apply_keepenv(
-    map: &mut BTreeMap<OsString, OsString>,
+    map: &mut HashMap<OsString, OsString>,
     environ: &[(OsString, OsString)],
 ) {
     for (k, v) in environ {
@@ -65,7 +65,7 @@ pub fn apply_keepenv(
 }
 
 pub fn apply_setenv(
-    map: &mut BTreeMap<OsString, OsString>,
+    map: &mut HashMap<OsString, OsString>,
     setenv_list: &[OsString],
     formerpath: &OsStr,
     environ: &[(OsString, OsString)],
@@ -126,9 +126,11 @@ pub fn apply_setenv(
     }
 }
 
-pub fn flatten(map: &BTreeMap<OsString, OsString>) -> Vec<OsString> {
+pub fn flatten(map: &HashMap<OsString, OsString>) -> Vec<OsString> {
     let mut out = Vec::with_capacity(map.len() + 1);
-    for (k, v) in map {
+    let mut entries: Vec<_> = map.iter().collect();
+    entries.sort_unstable_by(|(a, _), (b, _)| a.as_bytes().cmp(b.as_bytes()));
+    for (k, v) in entries {
         let mut b = k.as_bytes().to_vec();
         b.push(b'=');
         b.extend_from_slice(v.as_bytes());
@@ -179,7 +181,7 @@ mod tests {
         items.iter().map(|(k, v)| (os(k), os(v))).collect()
     }
 
-    fn get(map: &BTreeMap<OsString, OsString>, k: &str) -> Option<String> {
+    fn get(map: &HashMap<OsString, OsString>, k: &str) -> Option<String> {
         map.get(&os(k)).map(|v| v.to_string_lossy().into_owned())
     }
 
@@ -397,10 +399,36 @@ mod tests {
 
     #[test]
     fn flatten_format() {
-        let mut map = BTreeMap::new();
+        let mut map = HashMap::new();
         map.insert(os("A"), os("1"));
         let flat = flatten(&map);
         assert_eq!(flat, vec![os("A=1")]);
+    }
+
+    #[test]
+    fn flatten_orders_raw_keys_after_replacement_and_removal() {
+        let raw = |bytes: &[u8]| OsString::from_vec(bytes.to_vec());
+        let mut env = vec![
+            (raw(b"A!"), raw(b"punctuation")),
+            (raw(b"A"), raw(b"first")),
+            (raw(b"A"), raw(b"ignored")),
+            (raw(&[0x80]), raw(&[0xfe])),
+            (raw(&[0xff]), raw(b"removed")),
+        ];
+        for key in (b'B'..=b'P').rev() {
+            env.push((raw(&[key]), raw(b"value")));
+        }
+        let mut expected = vec![raw(b"A=last"), raw(b"A!=punctuation")];
+        for key in b'B'..=b'P' {
+            expected.push(raw(&[key, b'=', b'v', b'a', b'l', b'u', b'e']));
+        }
+        expected.push(raw(&[0x80, b'=', 0xfe]));
+        for _ in 0..8 {
+            let mut map = HashMap::new();
+            apply_keepenv(&mut map, &env);
+            apply_setenv(&mut map, &[os("A=last"), raw(&[b'-', 0xff])], OsStr::new(""), &env);
+            assert_eq!(flatten(&map), expected);
+        }
     }
 
     #[test]
