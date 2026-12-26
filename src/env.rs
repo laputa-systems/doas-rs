@@ -408,18 +408,25 @@ mod tests {
     #[test]
     fn flatten_orders_raw_keys_after_replacement_and_removal() {
         let raw = |bytes: &[u8]| OsString::from_vec(bytes.to_vec());
-        let env = vec![
+        let mut env = vec![
             (raw(b"A!"), raw(b"punctuation")),
             (raw(b"A"), raw(b"first")),
             (raw(b"A"), raw(b"ignored")),
             (raw(&[0x80]), raw(&[0xfe])),
             (raw(&[0xff]), raw(b"removed")),
         ];
-        let mut map = HashMap::new();
-        apply_keepenv(&mut map, &env);
-        apply_setenv(&mut map, &[os("A=last"), raw(&[b'-', 0xff])], OsStr::new(""), &env);
-        let expected = vec![raw(b"A=last"), raw(b"A!=punctuation"), raw(&[0x80, b'=', 0xfe])];
+        for key in (b'B'..=b'P').rev() {
+            env.push((raw(&[key]), raw(b"value")));
+        }
+        let mut expected = vec![raw(b"A=last"), raw(b"A!=punctuation")];
+        for key in b'B'..=b'P' {
+            expected.push(raw(&[key, b'=', b'v', b'a', b'l', b'u', b'e']));
+        }
+        expected.push(raw(&[0x80, b'=', 0xfe]));
         for _ in 0..8 {
+            let mut map = HashMap::new();
+            apply_keepenv(&mut map, &env);
+            apply_setenv(&mut map, &[os("A=last"), raw(&[b'-', 0xff])], OsStr::new(""), &env);
             assert_eq!(flatten(&map), expected);
         }
     }
