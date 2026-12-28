@@ -1,12 +1,16 @@
-LINT = CARGO_BUILD_WARNINGS=deny cargo check --all-targets
+LINT = CARGO_BUILD_WARNINGS=deny $(CARGO) check --all-targets
 KACHE_BIN_DIR ?= $(patsubst %/,%,$(dir $(shell command -v kache 2>/dev/null)))
 KACHE_CACHE_DIR ?=
 KACHE_DOCKER_ARGS := $(if $(KACHE_BIN_DIR),-v "$(KACHE_BIN_DIR)/kache:/usr/local/bin/kache:ro" -v "$(KACHE_BIN_DIR)/kache-engine:/usr/local/bin/kache-engine:ro" -e RUSTC_WRAPPER=kache) $(if $(KACHE_CACHE_DIR),-v "$(KACHE_CACHE_DIR):/kache" -e KACHE_CACHE_DIR=/kache --tmpfs /kache-runtime -e KACHE_RUNTIME_DIR=/kache-runtime)
 
 .PHONY: test lint test-ci coverage
 
+# Builds use Forge when it is on PATH (the buildlib forge tool installs it),
+# and plain cargo otherwise.
+CARGO ?= $(if $(shell command -v forge 2>/dev/null),forge,cargo)
+
 test:
-	cargo test
+	$(CARGO) test
 
 lint:
 	$(LINT)
