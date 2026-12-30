@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths-ignore: [AGENTS.md, TODO.md, docs/**, work/**]
+    paths-ignore: [AGENTS.md, TODO.md, docs/**, work/**, .github/workflows/fleet-policy.yml]
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.head_ref || github.run_id }}"
