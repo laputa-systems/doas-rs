@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/doas-rs",
+    "id": "DOAS-3"
+  },
+  "title": "Report timestamp identity failures during clear",
+  "priority": "P3",
+  "state": "open",
+  "problem": "Clear treats failure to derive the timestamp path as success, so a failed session or proc identity lookup can leave an approval in place while doas -L reports success. The operational trigger is unproven; the existing guest check covers an unlink failure only. Where: src/timestamp.rs:69; src/timestamp.rs:264; src/main.rs:845.",
+  "recommendation": "Reproduce a timestamp identity lookup failure in a disposable Linux environment, distinguish it from an absent approval, and propagate the failure with a regression test.",
+  "scope": [
+    "src/timestamp.rs",
+    "src/main.rs"
+  ]
+}

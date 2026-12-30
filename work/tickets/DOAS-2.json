@@ -1,0 +1,18 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/doas-rs",
+    "id": "DOAS-2"
+  },
+  "title": "Measure large policy check cost",
+  "priority": "P3",
+  "state": "open",
+  "problem": "Valid large policies are parsed and searched without a time or CPU comparison; input limits and functional tests do not reveal a slowdown. Where: src/config.rs:4; src/policy.rs:111; tests/cli.rs:39.",
+  "recommendation": "Compare repeated -C checks of a representative multi-fragment large policy against a reference on a quiet Linux host, asserting the expected last-match result; use CPU sampling separately to attribute changes.",
+  "scope": [
+    "src/config.rs",
+    "src/policy.rs",
+    "tests/cli.rs"
+  ]
+}
