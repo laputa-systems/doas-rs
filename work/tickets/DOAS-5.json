@@ -1,0 +1,18 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/doas-rs",
+    "id": "DOAS-5"
+  },
+  "title": "Observe peak memory for policy checks",
+  "priority": "P4",
+  "state": "open",
+  "problem": "Policy bounds and correctness checks do not measure peak memory; allocations and the rules clone can increase memory consumed by a large valid policy. Where: src/config.rs:4; src/main.rs:204; tests/adversarial.rs:82.",
+  "recommendation": "Measure peak RSS of successful -C runs with representative large valid policies using a process resource counter, checking the decision; use an allocation profiler separately if growth needs attribution.",
+  "scope": [
+    "src/config.rs",
+    "src/main.rs",
+    "tests/adversarial.rs"
+  ]
+}

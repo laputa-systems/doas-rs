@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/doas-rs",
+    "id": "DOAS-1"
+  },
+  "title": "Borrow policy rules during selection",
+  "priority": "P3",
+  "state": "open",
+  "problem": "Authorization clones the whole rules vector before selection, then copies the selected permit into the next stage. The lookup already takes a borrowed slice and downstream stages do not read the rules vector. Where: src/main.rs:204; src/policy.rs:111.",
+  "recommendation": "Borrow the rules through matching and keep ownership of the selected permit. Run the rule ordering, whole pipeline and guest execution checks.",
+  "scope": [
+    "src/main.rs",
+    "src/policy.rs"
+  ]
+}

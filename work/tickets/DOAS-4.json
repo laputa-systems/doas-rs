@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/doas-rs",
+    "id": "DOAS-4"
+  },
+  "title": "Measure installed command startup and cached approval",
+  "priority": "P4",
+  "state": "open",
+  "problem": "Installed nopass and persisted-approval execution have functional coverage but no latency or syscall baseline, so extra setup or timestamp I/O may go unnoticed before the command starts. Where: src/main.rs:227; src/main.rs:854; harness/vm-guest-priv.sh:65.",
+  "recommendation": "In a disposable Linux guest compare repeated successful setuid nopass and valid-persist runs of a trivial marker command against an interleaved reference, checking the marker; use a separate syscall-count trace to attribute timestamp I/O, excluding human password entry.",
+  "scope": [
+    "src/main.rs",
+    "harness/vm-guest-priv.sh"
+  ]
+}
